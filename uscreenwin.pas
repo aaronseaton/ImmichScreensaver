@@ -5,7 +5,7 @@ unit uScreenWin;
 interface
 
 uses
-  Classes, SysUtils, Windows, Forms, Controls, Graphics, ExtCtrls, Types, uConfig;
+  Classes, SysUtils, Windows, Forms, Controls, Graphics, ExtCtrls, Types, uConfig, uPhoto, Math;
 
 type
   { TScreenWindow - a borderless fullscreen window covering exactly one monitor.
@@ -13,6 +13,7 @@ type
     by the controller, not here. }
   TScreenWindow = class(TForm)
   private
+    FConfig: TAppConfig;
     FFitMode: TFitMode;
     FFadeEnabled: Boolean;
     FShowClock: Boolean;
@@ -34,22 +35,23 @@ type
     procedure FinalizeFade;
     procedure FadeStep(Sender: TObject);
     procedure ClockTick(Sender: TObject);
+    procedure DrawPhoto(Bmp: TBitmap; const Info: TPhotoData);
     procedure DrawClock;
   protected
     procedure DoShow; override;
   public
     constructor CreateForMonitor(AOwner: TComponent; const ABounds: TRect;
       AFitMode: TFitMode; AFadeEnabled: Boolean; AFadeDurationMs: Integer;
-      AShowClock: Boolean; AClockH: TClockHAlign; AClockV: TClockVAlign);
+      AConfig: TAppConfig);
     destructor Destroy; override;
     procedure Paint; override;
     // Decodes and pre-renders a new image without starting the fade. The stream
     // is NOT freed. For smooth changes decode on every monitor first, then call
     // BeginFade on all of them.
-    procedure PrepareImageFromStream(AStream: TStream);
+    procedure PrepareImageFromStream(AStream: TPhotoStream);
     procedure BeginFade;
     // Convenience: decode and fade immediately (first image / priming).
-    procedure ShowImageFromStream(AStream: TStream);
+    procedure ShowImageFromStream(AStream: TPhotoStream);
   end;
 
 implementation
@@ -65,14 +67,15 @@ function WinAlphaBlend(hdcDest: HDC; xDest, yDest, wDest, hDest: Integer;
 
 constructor TScreenWindow.CreateForMonitor(AOwner: TComponent; const ABounds: TRect;
   AFitMode: TFitMode; AFadeEnabled: Boolean; AFadeDurationMs: Integer;
-  AShowClock: Boolean; AClockH: TClockHAlign; AClockV: TClockVAlign);
+  AConfig: TAppConfig);
 begin
   inherited CreateNew(AOwner);
   FFitMode := AFitMode;
   FFadeEnabled := AFadeEnabled;
-  FShowClock := AShowClock;
-  FClockH := AClockH;
-  FClockV := AClockV;
+  FConfig := AConfig;
+  FShowClock := AConfig.ShowClock;
+  FClockH := AConfig.ClockH;
+  FClockV := AConfig.ClockV;
   FTargetBounds := ABounds;
   FHasImage := False;
   FFading := False;
@@ -195,7 +198,7 @@ begin
   Bmp.Canvas.StretchDraw(Dest, G);
 end;
 
-procedure TScreenWindow.PrepareImageFromStream(AStream: TStream);
+procedure TScreenWindow.PrepareImageFromStream(AStream: TPhotoStream);
 var
   Pic: TPicture;
 begin
@@ -220,12 +223,14 @@ begin
     if (not FFadeEnabled) or (not FHasImage) then
     begin
       RenderGraphicTo(FCurBmp, Pic.Graphic);
+      DrawPhoto(FCurBmp, AStream.Info);
       FHasImage := True;
       Invalidate;
     end
     else
     begin
       RenderGraphicTo(FNextBmp, Pic.Graphic);
+      DrawPhoto(FNextBmp, AStream.Info);
       FFadePending := True;
     end;
   finally
@@ -244,7 +249,7 @@ begin
   Invalidate;
 end;
 
-procedure TScreenWindow.ShowImageFromStream(AStream: TStream);
+procedure TScreenWindow.ShowImageFromStream(AStream: TPhotoStream);
 begin
   PrepareImageFromStream(AStream);
   BeginFade;
@@ -276,6 +281,61 @@ procedure TScreenWindow.ClockTick(Sender: TObject);
 begin
   if FShowClock then
     Invalidate;
+end;
+
+procedure TScreenWindow.DrawPhoto(Bmp: TBitmap; const Info: TPhotoData);
+var
+  Lines: array[0..1] of string;
+  Age: string;
+  C: TCanvas;
+  I, X, Y, Margin, Step, Count, FontSize: Integer;
+  RightSide, BottomSide: Boolean;
+begin
+  Lines[0] := '';
+  Lines[1] := '';
+  if FConfig.PhotoDate then Lines[0] := PhotoDateText(Info, FConfig.PhotoFormat);
+  if FConfig.PhotoAge then
+  begin
+    Age := AgeText(Info, Date);
+    if (Age <> '') and (Lines[0] <> '') then Lines[0] := Lines[0] + '  /  ';
+    Lines[0] := Lines[0] + Age;
+  end;
+  if FConfig.PhotoLocation then Lines[1] := Info.Location;
+  Count := Ord(Lines[0] <> '') + Ord(Lines[1] <> '');
+  if Count = 0 then Exit;
+
+  RightSide := Odd(FConfig.PhotoCorner);
+  BottomSide := FConfig.PhotoCorner >= 2;
+  Margin := Max(16, Bmp.Height div 36);
+  C := Bmp.Canvas;
+  C.Brush.Style := bsClear;
+  C.Font.Name := 'Segoe UI';
+  FontSize := Max(12, Bmp.Height div 36);
+  C.Font.Height := FontSize;
+  while (FontSize > 10) and
+    (Max(C.TextWidth(Lines[0]), C.TextWidth(Lines[1])) > Bmp.Width - 2 * Margin) do
+  begin
+    Dec(FontSize);
+    C.Font.Height := FontSize;
+  end;
+  Step := C.TextHeight('Ag') + 4;
+  Y := Margin;
+  if FShowClock and (RightSide = (FClockH = chRight)) and
+     (BottomSide = (FClockV = cvBottom)) then
+    Inc(Y, Max(64, Bmp.Height div 8));
+  if BottomSide then Y := Bmp.Height - Y - Count * Step;
+  for I := 0 to High(Lines) do
+    if Lines[I] <> '' then
+    begin
+      X := Margin;
+      if RightSide then X := Max(Margin, Bmp.Width - Margin - C.TextWidth(Lines[I]));
+      C.Font.Color := clBlack;
+      C.TextOut(X + 2, Y + 2, Lines[I]);
+      C.Font.Color := clWhite;
+      C.TextOut(X, Y, Lines[I]);
+      Inc(Y, Step);
+    end;
+  C.Brush.Style := bsSolid;
 end;
 
 procedure TScreenWindow.DrawClock;

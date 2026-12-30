@@ -29,6 +29,11 @@ type
     FadeEnabled: Boolean;
     FadeDurationMs: Integer;
     ShowClock: Boolean;
+    PhotoDate: Boolean;
+    PhotoAge: Boolean;
+    PhotoLocation: Boolean;
+    PhotoFormat: Integer;
+    PhotoCorner: Integer;
     ClockH: TClockHAlign;
     ClockV: TClockVAlign;
     constructor Create;
@@ -151,6 +156,11 @@ begin
   FadeEnabled := True;
   FadeDurationMs := 450;
   ShowClock := True;
+  PhotoDate := True;
+  PhotoAge := False;
+  PhotoLocation := False;
+  PhotoFormat := 0;
+  PhotoCorner := 2;
   ClockH := chRight;
   ClockV := cvBottom;
 end;
@@ -198,6 +208,13 @@ begin
       FadeDurationMs := MAX_FADE_MS;
 
     ShowClock := Ini.ReadBool(SEC_SETTINGS, 'Clock', ShowClock);
+    PhotoDate := Ini.ReadBool(SEC_SETTINGS, 'PhotoDate', PhotoDate);
+    PhotoAge := Ini.ReadBool(SEC_SETTINGS, 'PhotoAge', PhotoAge);
+    PhotoLocation := Ini.ReadBool(SEC_SETTINGS, 'PhotoLocation', PhotoLocation);
+    PhotoFormat := Ini.ReadInteger(SEC_SETTINGS, 'PhotoFormat', PhotoFormat);
+    PhotoCorner := Ini.ReadInteger(SEC_SETTINGS, 'PhotoCorner', PhotoCorner);
+    if (PhotoFormat < 0) or (PhotoFormat > 3) then PhotoFormat := 0;
+    if (PhotoCorner < 0) or (PhotoCorner > 3) then PhotoCorner := 2;
     ClockH := StrToClockH(Ini.ReadString(SEC_SETTINGS, 'ClockHAlign', ClockHToStr(ClockH)));
     ClockV := StrToClockV(Ini.ReadString(SEC_SETTINGS, 'ClockVAlign', ClockVToStr(ClockV)));
 
@@ -224,6 +241,11 @@ begin
     Ini.WriteBool(SEC_SETTINGS, 'Fade', FadeEnabled);
     Ini.WriteInteger(SEC_SETTINGS, 'FadeDuration', FadeDurationMs);
     Ini.WriteBool(SEC_SETTINGS, 'Clock', ShowClock);
+    Ini.WriteBool(SEC_SETTINGS, 'PhotoDate', PhotoDate);
+    Ini.WriteBool(SEC_SETTINGS, 'PhotoAge', PhotoAge);
+    Ini.WriteBool(SEC_SETTINGS, 'PhotoLocation', PhotoLocation);
+    Ini.WriteInteger(SEC_SETTINGS, 'PhotoFormat', PhotoFormat);
+    Ini.WriteInteger(SEC_SETTINGS, 'PhotoCorner', PhotoCorner);
     Ini.WriteString(SEC_SETTINGS, 'ClockHAlign', ClockHToStr(ClockH));
     Ini.WriteString(SEC_SETTINGS, 'ClockVAlign', ClockVToStr(ClockV));
     Ini.WriteString(SEC_SETTINGS, 'Albums', AlbumIds.DelimitedText);

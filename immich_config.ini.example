@@ -19,6 +19,14 @@ Fade=1
 FadeDuration=450
 ; Show clock and date (0 = off, 1 = on)
 Clock=1
+; Independent photo overlay fields
+PhotoDate=1
+PhotoAge=0
+PhotoLocation=0
+; 0 system, 1 July 14, 2018, 2 14 July 2018, 3 2018-07-14
+PhotoFormat=0
+; 0 top left, 1 top right, 2 bottom left, 3 bottom right
+PhotoCorner=2
 ; Clock position, horizontal: left or right
 ClockHAlign=right
 ; Clock position, vertical: top or bottom

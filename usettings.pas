@@ -26,6 +26,11 @@ type
     chkOriginal: TCheckBox;
     chkFade: TCheckBox;
     spinFade: TSpinEdit;
+    chkPhotoDate: TCheckBox;
+    chkPhotoAge: TCheckBox;
+    chkPhotoLocation: TCheckBox;
+    cmbPhotoFormat: TComboBox;
+    cmbPhotoCorner: TComboBox;
     chkClock: TCheckBox;
     cmbClockH: TComboBox;
     cmbClockV: TComboBox;
@@ -90,7 +95,7 @@ begin
   BorderStyle := bsDialog;
   Position := poScreenCenter;
   ClientWidth := 720;
-  ClientHeight := 610;
+  ClientHeight := 640;
   Color := clBtnFace;
 
   AddLabel(Self, 16, 12, 'Immich Screensaver').Font.Style := [fsBold];
@@ -176,6 +181,37 @@ begin
   cmbClockV.Items.Add('Top');
   cmbClockV.Items.Add('Bottom');
 
+  chkPhotoDate := TCheckBox.Create(Self);
+  chkPhotoDate.Parent := Self;
+  chkPhotoDate.SetBounds(16, 499, 118, 26);
+  chkPhotoDate.Caption := 'Date taken';
+  chkPhotoAge := TCheckBox.Create(Self);
+  chkPhotoAge.Parent := Self;
+  chkPhotoAge.SetBounds(135, 499, 100, 26);
+  chkPhotoAge.Caption := 'Photo age';
+  chkPhotoLocation := TCheckBox.Create(Self);
+  chkPhotoLocation.Parent := Self;
+  chkPhotoLocation.SetBounds(237, 499, 120, 26);
+  chkPhotoLocation.Caption := 'Location';
+  cmbPhotoFormat := TComboBox.Create(Self);
+  cmbPhotoFormat.Parent := Self;
+  cmbPhotoFormat.SetBounds(16, 550, 168, 26);
+  AddLabel(Self, 16, 530, 'Photo date format');
+  cmbPhotoFormat.Style := csDropDownList;
+  cmbPhotoFormat.Items.Add('System date');
+  cmbPhotoFormat.Items.Add('July 14, 2018');
+  cmbPhotoFormat.Items.Add('14 July 2018');
+  cmbPhotoFormat.Items.Add('2018-07-14');
+  cmbPhotoCorner := TComboBox.Create(Self);
+  cmbPhotoCorner.Parent := Self;
+  cmbPhotoCorner.SetBounds(193, 550, 163, 26);
+  AddLabel(Self, 193, 530, 'Photo position');
+  cmbPhotoCorner.Style := csDropDownList;
+  cmbPhotoCorner.Items.Add('Top left');
+  cmbPhotoCorner.Items.Add('Top right');
+  cmbPhotoCorner.Items.Add('Bottom left');
+  cmbPhotoCorner.Items.Add('Bottom right');
+
   // --- Right column: albums and monitors ---
   AddLabel(Self, 372, 44, 'Albums (image source):');
   btnLoadAlbums := TButton.Create(Self);
@@ -198,20 +234,20 @@ begin
   // --- Buttons ---
   btnAbout := TButton.Create(Self);
   btnAbout.Parent := Self;
-  btnAbout.SetBounds(16, 566, 90, 28);
+  btnAbout.SetBounds(16, 596, 90, 28);
   btnAbout.Caption := 'About';
   btnAbout.OnClick := @DoAboutClick;
 
   btnSave := TButton.Create(Self);
   btnSave.Parent := Self;
-  btnSave.SetBounds(508, 566, 90, 28);
+  btnSave.SetBounds(508, 596, 90, 28);
   btnSave.Caption := 'Save';
   btnSave.Default := True;
   btnSave.OnClick := @DoSaveClick;
 
   btnCancel := TButton.Create(Self);
   btnCancel.Parent := Self;
-  btnCancel.SetBounds(614, 566, 90, 28);
+  btnCancel.SetBounds(614, 596, 90, 28);
   btnCancel.Caption := 'Cancel';
   btnCancel.Cancel := True;
   btnCancel.OnClick := @DoCancelClick;
@@ -245,6 +281,11 @@ begin
   chkOriginal.Checked := FCfg.UseOriginal;
   chkFade.Checked := FCfg.FadeEnabled;
   spinFade.Value := FCfg.FadeDurationMs;
+  chkPhotoDate.Checked := FCfg.PhotoDate;
+  chkPhotoAge.Checked := FCfg.PhotoAge;
+  chkPhotoLocation.Checked := FCfg.PhotoLocation;
+  cmbPhotoFormat.ItemIndex := FCfg.PhotoFormat;
+  cmbPhotoCorner.ItemIndex := FCfg.PhotoCorner;
   chkClock.Checked := FCfg.ShowClock;
   case FCfg.FitMode of
     fmCover: cmbFit.ItemIndex := 0;
@@ -324,6 +365,11 @@ begin
   FCfg.UseOriginal := chkOriginal.Checked;
   FCfg.FadeEnabled := chkFade.Checked;
   FCfg.FadeDurationMs := spinFade.Value;
+  FCfg.PhotoDate := chkPhotoDate.Checked;
+  FCfg.PhotoAge := chkPhotoAge.Checked;
+  FCfg.PhotoLocation := chkPhotoLocation.Checked;
+  FCfg.PhotoFormat := cmbPhotoFormat.ItemIndex;
+  FCfg.PhotoCorner := cmbPhotoCorner.ItemIndex;
   FCfg.ShowClock := chkClock.Checked;
   case cmbFit.ItemIndex of
     1: FCfg.FitMode := fmFit;

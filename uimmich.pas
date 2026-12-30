@@ -5,7 +5,7 @@ unit uImmich;
 interface
 
 uses
-  Classes, SysUtils, fphttpclient, opensslsockets, fpjson, jsonparser;
+  Classes, SysUtils, fphttpclient, opensslsockets, fpjson, jsonparser, uPhoto;
 
 type
   EImmichHttp = class(Exception);
@@ -34,6 +34,7 @@ type
     // Fills Names and Ids (parallel lists) with all albums
     procedure GetAlbums(ANames, AIds: TStrings);
 
+    // Target and APool must own their attached TPhotoInfo objects.
     // Collects every image asset id. An empty AAlbumIds searches the whole
     // library (paginated), otherwise the given albums are read.
     function GetImageAssetIds(AAlbumIds: TStrings): TStringList;
@@ -45,7 +46,7 @@ type
       APool, ASeen: TStringList);
 
     // Downloads an image; the caller owns the stream. Returns nil on failure.
-    function DownloadImage(const AssetId: string; UseOriginal: Boolean): TMemoryStream;
+    function DownloadImage(const AssetId: string; UseOriginal: Boolean): TPhotoStream;
 
     property Server: string read FServer write FServer;
     property APIKey: string read FAPIKey write FAPIKey;
@@ -173,7 +174,7 @@ begin
       if (AType = 'IMAGE') and (AId <> '') and (Seen.IndexOf(AId) < 0) then
       begin
         Seen.Add(AId);
-        Target.Add(AId);
+        Target.AddObject(AId, TPhotoInfo.Create(Obj));
       end;
     end;
 end;
@@ -181,7 +182,13 @@ end;
 function TImmichClient.GetImageAssetIds(AAlbumIds: TStrings): TStringList;
 begin
   Result := TStringList.Create;
-  GetImageAssetIdsInto(AAlbumIds, Result);
+  Result.OwnsObjects := True;
+  try
+    GetImageAssetIdsInto(AAlbumIds, Result);
+  except
+    Result.Free;
+    raise;
+  end;
 end;
 
 procedure TImmichClient.GetImageAssetIdsInto(AAlbumIds: TStrings; Target: TStringList);
@@ -228,7 +235,7 @@ var
       FHttp.AddHeader('Accept', 'application/json');
       FHttp.AddHeader('Content-Type', 'application/json');
 
-      Body := TStringStream.Create('{"type":"IMAGE","size":1000,"page":' + IntToStr(Page) + '}');
+      Body := TStringStream.Create('{"type":"IMAGE","withExif":true,"size":1000,"page":' + IntToStr(Page) + '}');
       try
         FHttp.RequestBody := Body;
         try
@@ -298,9 +305,9 @@ begin
   FHttp.AddHeader('Content-Type', 'application/json');
 
   if AAlbumId <> '' then
-    js := Format('{"size":%d,"type":"IMAGE","albumIds":["%s"]}', [ACount, AAlbumId])
+    js := Format('{"withExif":true,"size":%d,"type":"IMAGE","albumIds":["%s"]}', [ACount, AAlbumId])
   else
-    js := Format('{"size":%d,"type":"IMAGE"}', [ACount]);
+    js := Format('{"withExif":true,"size":%d,"type":"IMAGE"}', [ACount]);
 
   Body := TStringStream.Create(js);
   try
@@ -324,11 +331,11 @@ begin
   end;
 end;
 
-function TImmichClient.DownloadImage(const AssetId: string; UseOriginal: Boolean): TMemoryStream;
+function TImmichClient.DownloadImage(const AssetId: string; UseOriginal: Boolean): TPhotoStream;
 var
   Url: string;
 begin
-  Result := TMemoryStream.Create;
+  Result := TPhotoStream.Create;
   try
     FHttp.RequestHeaders.Clear;
     FHttp.AddHeader('x-api-key', FAPIKey);

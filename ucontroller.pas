@@ -6,7 +6,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, Controls, Dialogs, ExtCtrls, LCLType, LCLIntf,
-  LMessages, uConfig, uProducer, uScreenWin, uSettings;
+  LMessages, uPhoto, uConfig, uProducer, uScreenWin, uSettings;
 
 type
   TRunMode = (rmScreensaver, rmConfig, rmPreview);
@@ -152,7 +152,7 @@ var
   begin
     Win := TScreenWindow.CreateForMonitor(Self, Screen.Monitors[MonIdx].BoundsRect,
              FCfg.FitMode, FCfg.FadeEnabled, FCfg.FadeDurationMs,
-             FCfg.ShowClock, FCfg.ClockH, FCfg.ClockV);
+             FCfg);
     n := Length(FWindows);
     SetLength(FWindows, n + 1);
     FWindows[n] := Win;
@@ -175,7 +175,7 @@ end;
 procedure TControllerForm.PrimeWindows;
 var
   i, waited: Integer;
-  s: TMemoryStream;
+  s: TPhotoStream;
   anyShown: Boolean;
 begin
   i := 0;
@@ -224,7 +224,7 @@ end;
 procedure TControllerForm.CycleAll;
 var
   i: Integer;
-  s: TMemoryStream;
+  s: TPhotoStream;
   prepared: array of Boolean;
 begin
   if FStopping or FCycling then

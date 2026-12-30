@@ -5,7 +5,7 @@ unit uProducer;
 interface
 
 uses
-  Classes, SysUtils, syncobjs, uImmich;
+  Classes, SysUtils, syncobjs, uPhoto, uImmich;
 
 type
   { TImageProducer - downloads images on a background thread so the UI thread
@@ -21,7 +21,7 @@ type
     FPool: TStringList;     // candidate asset ids
     FSeen: TStringList;     // sorted, used for deduplication
     FPos: Integer;
-    FQueue: TFPList;        // FIFO of finished TMemoryStream objects
+    FQueue: TFPList;        // FIFO of finished TPhotoStream objects
     FLock: TCriticalSection;
     FCapacity: Integer;
     FNoImages: Boolean;     // set when no ids could be found at all
@@ -37,7 +37,7 @@ type
     destructor Destroy; override;
     // Called from the UI thread: take the next ready image (nil if none).
     // The caller owns the returned stream.
-    function PopImage: TMemoryStream;
+    function PopImage: TPhotoStream;
     // Called from the UI thread: request a stop and abort a running download
     // so that a following WaitFor returns quickly.
     procedure Cancel;
@@ -68,6 +68,7 @@ begin
     FAlbumIds.Assign(AAlbumIds);
 
   FPool := TStringList.Create;
+  FPool.OwnsObjects := True;
   FSeen := TStringList.Create;
   FSeen.Sorted := True;
   FSeen.Duplicates := dupIgnore;
@@ -173,7 +174,7 @@ end;
 procedure TImageProducer.Execute;
 var
   id: string;
-  s: TMemoryStream;
+  s: TPhotoStream;
 begin
   Randomize;
   BuildInitialPool;
@@ -206,9 +207,10 @@ begin
       Break;
 
     id := FPool[FPos];
-    Inc(FPos);
-
     s := FClient.DownloadImage(id, FUseOriginal);
+    if s <> nil then
+      s.Info := TPhotoInfo(FPool.Objects[FPos]).Data;
+    Inc(FPos);
     if Terminated then
     begin
       s.Free;
@@ -226,14 +228,14 @@ begin
   end;
 end;
 
-function TImageProducer.PopImage: TMemoryStream;
+function TImageProducer.PopImage: TPhotoStream;
 begin
   Result := nil;
   FLock.Enter;
   try
     if FQueue.Count > 0 then
     begin
-      Result := TMemoryStream(FQueue[0]);
+      Result := TPhotoStream(FQueue[0]);
       FQueue.Delete(0);
     end;
   finally

@@ -21,6 +21,20 @@ Written in **Lazarus 4 / Free Pascal 3.2.2**.
   network never blocks the animation.
 - 🔐 Settings are stored per user in `%APPDATA%\ImmichScreensaver\`.
 
+## Photo overlay
+
+In **Configure**, select **Date taken**, **Photo age** or **Location** independently.
+The photo date appears at bottom left by default. Age and location start off.
+Choose a system, long or ISO date and any corner. The clock has its own position
+and visibility. When both use one corner, the photo text sits inward from the clock.
+
+Each monitor shows the details of its own photo. The text fades with the photo.
+The date uses Immich's local calendar day (`localDateTime`) and falls back to
+`exifInfo.dateTimeOriginal`. Immich may estimate dates for imports without EXIF.
+Age uses completed calendar years, months or days. Missing fields are omitted.
+Location shows available city, state and country from the server response.
+Enable it only if everyone who can see the screen may see those places.
+
 ## Requirements
 
 - Windows (x86_64)
@@ -32,10 +46,10 @@ Written in **Lazarus 4 / Free Pascal 3.2.2**.
 
 ## Installation
 
-Get the source from [github.com/xchimx/ImmichScreensaver](https://github.com/xchimx/ImmichScreensaver):
+Get the source from [github.com/aaronseaton/ImmichScreensaver](https://github.com/aaronseaton/ImmichScreensaver):
 
 ```bash
-git clone https://github.com/xchimx/ImmichScreensaver.git
+git clone -b feature/photo-metadata https://github.com/aaronseaton/ImmichScreensaver.git
 ```
 
 1. Download or build `ImmichScreensaver.scr` and place it — **together with both DLLs** — in a
@@ -120,6 +134,11 @@ SSLeay dual license. The full license text is included in
 [`third-party/OPENSSL-1.1.1w-LICENSE.txt`](third-party/OPENSSL-1.1.1w-LICENSE.txt).
 
 ## Building
+
+On Windows with 64-bit Lazarus and FPC 3.2.2, run `.\build.ps1` in PowerShell
+for a release build and offline tests. Use `.\build.ps1 -Mode Debug` for debug
+or pass `-Lazarus D:\lazarus` for a custom installation. The tests use a separate
+profile under `lib` and need no Immich credentials.
 
 With Lazarus 4 / FPC 3.2.2 installed:
 
